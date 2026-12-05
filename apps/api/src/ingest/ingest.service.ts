@@ -2,8 +2,7 @@ import { BadRequestException, Injectable, Logger, NotFoundException } from '@nes
 import { createHash } from 'crypto';
 import * as cheerio from 'cheerio';
 import { PrismaService } from '../prisma/prisma.service';
-import { JobCategory } from '@institution/db';
-import { IngestResult } from '@institution/shared';
+import { IngestResult, JobCategory } from '@institution/shared';
 
 export interface NormalizedJob {
   externalId?: string;
@@ -28,6 +27,13 @@ interface SourceAdapter {
 
 const ALLOWED_PROVINCES = new Set(['上海市', '江苏省', '浙江省', '安徽省', '广东省']);
 const PEARL_DELTA_CITIES = new Set(['广州市', '深圳市', '珠海市', '佛山市', '惠州市', '东莞市', '中山市', '江门市', '肇庆市']);
+const VALID_CATEGORIES = new Set<JobCategory>(['STATE_OWNED', 'GOVERNMENT', 'UNIVERSITY']);
+
+// 代码层维护分类 key-name 映射（数据库仅存字符串 key）
+function toJobCategory(value: string): JobCategory {
+  if (VALID_CATEGORIES.has(value as JobCategory)) return value as JobCategory;
+  throw new BadRequestException(`Invalid category: ${value}`);
+}
 
 @Injectable()
 export class IngestService {
@@ -223,9 +229,10 @@ export class IngestService {
     return created.id;
   }
 
-  private getAdapter(source: { code: string; category: JobCategory; homepageUrl: string | null; name: string }): SourceAdapter {
+  private getAdapter(source: { code: string; category: string; homepageUrl: string | null; name: string }): SourceAdapter {
     // 真实站点页面结构差异大，这里提供“可运行的通用适配器 + 内置示例数据源”。
     // 后续可按站点新增专用适配器（一个站点一个文件/类），并在此注册。
+    const category = toJobCategory(source.category);
     const registry: Record<string, SourceAdapter> = {
       mock_gov: new MockAdapter('mock_gov', 'GOVERNMENT'),
       mock_soe: new MockAdapter('mock_soe', 'STATE_OWNED'),
@@ -235,10 +242,10 @@ export class IngestService {
     if (registry[source.code]) return registry[source.code];
 
     // 默认适配器：尝试抓取首页链接作为“公告列表”（通用兜底，保证手动拉取流程可用）
-    return new GenericListingAdapter(source.code, source.category, source.homepageUrl, source.name);
+    return new GenericListingAdapter(source.code, category, source.homepageUrl, source.name);
   }
 
-  private normalize(item: NormalizedJob, fallbackCategory: JobCategory): NormalizedJob {
+  private normalize(item: NormalizedJob, fallbackCategory: string): NormalizedJob {
     const title = (item.title || '').replace(/\s+/g, ' ').trim();
     const organization = (item.organization || this.inferOrg(title)).replace(/\s+/g, ' ').trim();
     const province = this.normalizeProvince(item.province || this.inferProvince(title + ' ' + (item.location || '')));
@@ -250,7 +257,7 @@ export class IngestService {
       ...item,
       title,
       organization: organization || '未知单位',
-      category: item.category || fallbackCategory,
+      category: toJobCategory(String(item.category || fallbackCategory)),
       province,
       city,
       location: item.location?.trim() || null,

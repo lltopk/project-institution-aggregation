@@ -1,6 +1,6 @@
 import { Controller, Get, Param, ParseIntPipe, Query } from '@nestjs/common';
 import { JobsService } from './jobs.service';
-import { JobCategory } from '@institution/db';
+import { JobCategory } from '@institution/shared';
 
 @Controller()
 export class JobsController {

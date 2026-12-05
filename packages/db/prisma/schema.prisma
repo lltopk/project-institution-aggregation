@@ -7,17 +7,12 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum JobCategory {
-  STATE_OWNED  // 国央企型
-  GOVERNMENT   // 政府性
-  UNIVERSITY   // 高校型
-}
-
+// 分类使用字符串存储（STATE_OWNED/GOVERNMENT/UNIVERSITY），代码层维护 key-name 映射
 model Source {
   id          Int      @id @default(autoincrement())
   code        String   @unique
   name        String
-  category    JobCategory
+  category    String   @db.VarChar(32)
   homepageUrl String?  @map("homepage_url")
   enabled     Boolean  @default(true)
   createdAt   DateTime @default(now()) @map("created_at")
@@ -35,7 +30,7 @@ model Job {
   externalId   String?   @map("external_id")
   title        String
   organization String
-  category     JobCategory
+  category     String    @db.VarChar(32)
   province     String?
   city         String?
   location     String?

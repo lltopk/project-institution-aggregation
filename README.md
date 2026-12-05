@@ -18,7 +18,7 @@
 - ORM：Prisma
 
 ## 中间件地址
-数据库就是我本地wsl中的pgsql17： 地址为127.0.0.1:5433， 库是postgres， schema是public, 用户名密码是postgres/root
+数据库就是我本地wsl中的pgsql17： 地址为127.0.0.1:5433， 库是institution_jobs， schema是public, 用户名密码是postgres/root
 
 ## 总体架构
 推荐总体架构（分层）

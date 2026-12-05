@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { Prisma, JobCategory } from '@institution/db';
+import { Prisma } from '@institution/db';
 import { PrismaService } from '../prisma/prisma.service';
-import { JOB_CATEGORY_LABELS, JobDTO, PaginatedResult } from '@institution/shared';
+import { JOB_CATEGORY_LABELS, JobCategory, JobDTO, PaginatedResult } from '@institution/shared';
 
 export interface ListJobsParams {
   category?: JobCategory;

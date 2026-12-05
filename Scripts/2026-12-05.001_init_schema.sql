@@ -3,17 +3,17 @@
 
 BEGIN;
 
-CREATE TYPE job_category AS ENUM ('STATE_OWNED', 'GOVERNMENT', 'UNIVERSITY');
-
+-- 分类字段使用字符串（STATE_OWNED/GOVERNMENT/UNIVERSITY），代码层维护 key-name 映射
 CREATE TABLE IF NOT EXISTS sources (
     id            SERIAL PRIMARY KEY,
     code          VARCHAR(64)  NOT NULL UNIQUE,
     name          VARCHAR(128) NOT NULL,
-    category      job_category NOT NULL,
+    category      VARCHAR(32)  NOT NULL,
     homepage_url  TEXT,
     enabled       BOOLEAN      NOT NULL DEFAULT TRUE,
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    updated_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW()
+    updated_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
+    CONSTRAINT chk_sources_category CHECK (category IN ('STATE_OWNED', 'GOVERNMENT', 'UNIVERSITY'))
 );
 
 CREATE TABLE IF NOT EXISTS jobs (
@@ -22,7 +22,7 @@ CREATE TABLE IF NOT EXISTS jobs (
     external_id   VARCHAR(256),
     title         VARCHAR(512) NOT NULL,
     organization  VARCHAR(256) NOT NULL,
-    category      job_category NOT NULL,
+    category      VARCHAR(32)  NOT NULL,
     province      VARCHAR(64),
     city          VARCHAR(64),
     location      VARCHAR(256),
@@ -36,7 +36,8 @@ CREATE TABLE IF NOT EXISTS jobs (
     is_expired    BOOLEAN      NOT NULL DEFAULT FALSE,
     created_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
     updated_at    TIMESTAMPTZ  NOT NULL DEFAULT NOW(),
-    CONSTRAINT uq_jobs_source_url UNIQUE (source_id, source_url)
+    CONSTRAINT uq_jobs_source_url UNIQUE (source_id, source_url),
+    CONSTRAINT chk_jobs_category CHECK (category IN ('STATE_OWNED', 'GOVERNMENT', 'UNIVERSITY'))
 );
 
 CREATE INDEX IF NOT EXISTS idx_jobs_category ON jobs(category);

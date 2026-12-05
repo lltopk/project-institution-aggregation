@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
-import { JOB_CATEGORY_LABELS } from '@institution/shared';
-import { JobCategory } from '@institution/db';
+import { JOB_CATEGORY_LABELS, JobCategory } from '@institution/shared';
 
 @Injectable()
 export class SourcesService {
