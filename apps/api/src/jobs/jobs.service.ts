@@ -68,6 +68,7 @@ export class JobsService {
       this.prisma.job.groupBy({
         by: ['category'],
         where: { isExpired: false },
+        orderBy: { category: 'asc' },
         _count: { _all: true },
       }),
       this.prisma.crawlRun.findMany({
@@ -80,10 +81,11 @@ export class JobsService {
     const categoryStats = Object.keys(JOB_CATEGORY_LABELS).map((key) => {
       const k = key as JobCategory;
       const found = byCategory.find((b) => b.category === k);
+      const countVal = found?._count && typeof found._count === 'object' ? (found._count._all ?? 0) : 0;
       return {
         category: k,
         label: JOB_CATEGORY_LABELS[k],
-        count: found?._count._all ?? 0,
+        count: countVal,
       };
     });
 
