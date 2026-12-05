@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum JobCategory {
+  STATE_OWNED  // 国央企型
+  GOVERNMENT   // 政府性
+  UNIVERSITY   // 高校型
+}
+
+model Source {
+  id          Int      @id @default(autoincrement())
+  code        String   @unique
+  name        String
+  category    JobCategory
+  homepageUrl String?  @map("homepage_url")
+  enabled     Boolean  @default(true)
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+  jobs        Job[]
+  crawlRuns   CrawlRun[]
+
+  @@map("sources")
+}
+
+model Job {
+  id           Int       @id @default(autoincrement())
+  sourceId     Int       @map("source_id")
+  source       Source    @relation(fields: [sourceId], references: [id])
+  externalId   String?   @map("external_id")
+  title        String
+  organization String
+  category     JobCategory
+  province     String?
+  city         String?
+  location     String?
+  education    String?
+  headcount    String?
+  publishDate  DateTime? @map("publish_date") @db.Date
+  deadline     DateTime? @db.Date
+  sourceUrl    String    @map("source_url")
+  contentHash  String    @map("content_hash")
+  rawPayload   Json?     @map("raw_payload")
+  isExpired    Boolean   @default(false) @map("is_expired")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  @@unique([sourceId, sourceUrl])
+  @@index([category])
+  @@index([province, city])
+  @@index([publishDate])
+  @@index([deadline])
+  @@index([isExpired])
+  @@index([contentHash])
+  @@map("jobs")
+}
+
+model CrawlRun {
+  id          Int      @id @default(autoincrement())
+  sourceId    Int      @map("source_id")
+  source      Source   @relation(fields: [sourceId], references: [id])
+  status      String   // running/success/failed
+  triggerType String   @map("trigger_type") // manual/scheduled
+  fetched     Int      @default(0)
+  created     Int      @default(0)
+  updated     Int      @default(0)
+  skipped     Int      @default(0)
+  message     String?
+  startedAt   DateTime @default(now()) @map("started_at")
+  finishedAt  DateTime? @map("finished_at")
+
+  @@index([sourceId, startedAt])
+  @@map("crawl_runs")
+}
